@@ -125,6 +125,7 @@ export default function slugify(string, options) {
 
 export function slugifyWithCounter() {
 	const occurrences = new Map();
+	const used = new Set();
 
 	const countable = (string, options) => {
 		string = slugify(string, options);
@@ -137,16 +138,24 @@ export function slugifyWithCounter() {
 		const numberless = occurrences.get(removeCounterSuffix(stringLower)) || 0;
 		const counter = occurrences.get(stringLower);
 		occurrences.set(stringLower, typeof counter === 'number' ? counter + 1 : 1);
-		const newCounter = occurrences.get(stringLower) || 2;
+		let newCounter = occurrences.get(stringLower) || 2;
 		if (newCounter >= 2 || numberless > 2) {
 			string = `${string}-${newCounter}`;
 		}
+
+		while (used.has(string.toLowerCase())) {
+			newCounter++;
+			string = `${stringLower}-${newCounter}`;
+		}
+
+		used.add(string.toLowerCase());
 
 		return string;
 	};
 
 	countable.reset = () => {
 		occurrences.clear();
+		used.clear();
 	};
 
 	return countable;
