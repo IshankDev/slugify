@@ -125,28 +125,39 @@ export default function slugify(string, options) {
 
 export function slugifyWithCounter() {
 	const occurrences = new Map();
+	const used = new Set();
 
 	const countable = (string, options) => {
-		string = slugify(string, options);
+		const base = slugify(string, options);
 
-		if (!string) {
+		if (!base) {
 			return '';
 		}
 
-		const stringLower = string.toLowerCase();
+		const stringLower = base.toLowerCase();
 		const numberless = occurrences.get(removeCounterSuffix(stringLower)) || 0;
 		const counter = occurrences.get(stringLower);
-		occurrences.set(stringLower, typeof counter === 'number' ? counter + 1 : 1);
-		const newCounter = occurrences.get(stringLower) || 2;
+		let newCounter = typeof counter === 'number' ? counter + 1 : 1;
+		occurrences.set(stringLower, newCounter);
+
+		let result = base;
 		if (newCounter >= 2 || numberless > 2) {
-			string = `${string}-${newCounter}`;
+			result = `${base}-${newCounter}`;
 		}
 
-		return string;
+		while (used.has(result.toLowerCase())) {
+			newCounter++;
+			occurrences.set(stringLower, newCounter);
+			result = `${base}-${newCounter}`;
+		}
+
+		used.add(result.toLowerCase());
+		return result;
 	};
 
 	countable.reset = () => {
 		occurrences.clear();
+		used.clear();
 	};
 
 	return countable;
